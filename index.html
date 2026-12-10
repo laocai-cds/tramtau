@@ -1386,7 +1386,7 @@ go();document.addEventListener('DOMContentLoaded',go);
 </div>
 </div>
       <aside class="dpanel" aria-label="Biểu đồ tròn tình hình thu">
-        <div class="dhead"><b>Tình hình thu toàn Đảng bộ</b><small>Vòng ngoài là đảng viên, vòng trong là đơn vị</small><a class="kp-prov" data-prov-rank href="https://laocai-tthc.pages.dev/" target="_blank" rel="noopener" title="Xem bảng xếp hạng thu đảng phí 103 đơn vị trực thuộc Tỉnh ủy">🏆 Xếp hạng toàn tỉnh: <span class="pv">…</span></a></div>
+        <div class="dhead"><b>Tình hình thu toàn Đảng bộ</b><small>Vòng ngoài là đảng viên, vòng trong là đơn vị</small><a class="kp-prov" data-prov-rank href="https://laocai-tthc.pages.dev/?xephang=1" target="_blank" rel="noopener" title="Xem bảng xếp hạng thu đảng phí 103 đơn vị trực thuộc Tỉnh ủy">🏆 Xếp hạng toàn tỉnh: <span class="pv">…</span></a></div>
         <div class="dbody">
           <div class="donut"><svg viewBox="0 0 220 220" id="donutsvg" role="img"></svg><div class="dcenter"><strong id="donutpct">0,00 %</strong><span>đảng viên đã nộp đảng phí</span></div></div>
           <div class="dlegend" id="dlegend"></div>
@@ -2130,6 +2130,15 @@ function provParse(p){
     if(provNorm(d.name)==='dang bo xa xuan quang'&&d.ct>0&&d.t>0&&d.ct+d.tt-d.chuyen-d.mien>d.dn){d.t-=1;d.ct-=1}/* như tthc: không tính Chi bộ thôn Cóc Mằn của Xuân Quang */
     d.need=Math.max(0,d.ct+d.tt-d.chuyen-d.mien);d.rate=d.need>0?Math.min(100,d.dn/d.need*100):0;return d}).filter(d=>d.t>0);
   return rows.length?rows:null}
+function provDone(k){return new Promise(res=>{const cb='__provT_'+Date.now()+'_'+Math.random().toString(36).slice(2),sc=document.createElement('script');let end=false;
+  const fin=v=>{if(end)return;end=true;clearTimeout(tm);delete window[cb];sc.remove();res(v)},tm=setTimeout(()=>fin(new Map()),15000);
+  window[cb]=p=>{const map=new Map(),tx=c=>String(c?(c.v!=null?c.v:(c.f!=null?c.f:'')):'').trim();
+    ((p&&p.table&&p.table.rows)||[]).forEach(r=>{const c=r.c||[];if(tx(c[0])!==k)return;const n=provNorm(tx(c[1]));if(!n)return;
+      const w=c[2]?(c[2].f!=null?c[2].f:c[2].v):'',dm=String(w).match(/^Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/),mm=String(w).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/),
+      t=dm?new Date(+dm[1],+dm[2],+dm[3],+dm[4],+dm[5],+dm[6]).getTime():(mm?new Date(+mm[3],+mm[2]-1,+mm[1],+mm[4],+mm[5],+(mm[6]||0)).getTime():0),cur=map.get(n);
+      if(cur==null||(t&&(!cur||t<cur)))map.set(n,t)});fin(map)};
+  sc.onerror=()=>fin(new Map());
+  sc.src='https://docs.google.com/spreadsheets/d/'+PROV.sheet+'/gviz/tq?tqx=out:json;responseHandler:'+cb+'&sheet='+encodeURIComponent('HT 100 THEO DON VI')+'&headers=1&_='+Date.now();sc.async=true;document.head.appendChild(sc)})}
 function provShow(){$$('[data-prov-rank] .pv').forEach(e=>{e.textContent=PROV.st==='ok'?(PROV.rank+'/'+PROV.total):(PROV.st==='err'?'chưa đọc được':'…')})}
 async function provLoad(){
   if(PROV.busy)return;PROV.busy=1;if(PROV.st!=='ok')PROV.st='loading';
@@ -2137,7 +2146,8 @@ async function provLoad(){
     const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));let y=n.getFullYear(),m=n.getMonth()+1,rows=null;
     for(let i=0;i<2&&!rows;i++){rows=provParse(await provFetch(provTab(y,m)));if(!rows){m--;if(m<1){m=12;y--}}}
     if(!rows)throw 0;
-    rows.sort((a,b)=>Math.round(b.rate*100)-Math.round(a.rate*100)||b.dn-a.dn||b.nop-a.nop||a.name.localeCompare(b.name,'vi'));
+    const tm=await provDone(y+'-'+String(m).padStart(2,'0')).catch(()=>new Map()),tv=r=>{const t=tm.get(provNorm(r.name));return t>0?t:Infinity};/* như tthc: bằng tỷ lệ thì đạt 100% sớm hơn xếp trước */
+    rows.sort((a,b)=>Math.round(b.rate*100)-Math.round(a.rate*100)||(tv(a)===tv(b)?0:tv(a)<tv(b)?-1:1)||b.dn-a.dn||b.nop-a.nop||a.name.localeCompare(b.name,'vi'));
     let i=rows.findIndex(r=>provNorm(r.name)===PROV.name);if(i<0)i=rows.findIndex(r=>/\bxa tram tau$/.test(provNorm(r.name)));if(i<0)throw 0;
     PROV.rank=i+1;PROV.total=rows.length;PROV.st='ok'
   }catch(e){if(PROV.st!=='ok')PROV.st='err'}
