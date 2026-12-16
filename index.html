@@ -1669,7 +1669,7 @@ go();document.addEventListener('DOMContentLoaded',go);
     <div class="rkm-sum" id="rankSum"></div>
     <div class="rkm-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="rankQ" placeholder="Tìm tên đơn vị…" autocomplete="off" aria-label="Tìm tên đơn vị"><span id="rankCnt"></span><button type="button" class="rkm-clear" id="rankClr" aria-label="Xóa tìm kiếm" title="Xóa tìm kiếm" hidden>×</button></div>
     <div class="rkm-list" id="rankList"></div>
-    <p class="rkm-foot">Bấm tên đơn vị để xem thẻ chi tiết và nhắn tin đôn đốc.</p>
+    <p class="rkm-foot">Xếp theo tiến độ; cùng 100% thì đơn vị hoàn thành sớm hơn đứng trước (⏱ giờ hoàn thành), trùng giờ thì xét số tiền đã nộp. Bấm tên đơn vị để xem thẻ chi tiết.</p>
   </div>
 </div>
 <div class="back" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
@@ -1853,7 +1853,7 @@ function kidsOf(r){return kidsMap.get(kfold(nm(r)))||[]}
 function kidRows(r,t2){const K=kidsOf(r);if(!K.length||!openKids.has(kfold(nm(r))))return '';
  return K.map(k=>{const bar=`<div class="pbar"><div class="track"><i class="${cls(k)}" data-w="${Math.min(100,v(k,'progress')*100)}%"></i></div><b>${pct(v(k,'progress'))}</b></div>`;
   return t2?`<tr class="row kid"><td class="hint"></td><td></td><td class="uname kidn">└ ${esc(kidName(nm(k)))}</td><td class="n">${v(k,'members')}</td><td class="n zero">0</td><td class="n pc"><b>${v(k,'paidCount')}</b></td><td class="n mny"><b>${money(v(k,'paid'))}</b></td><td>${bar}</td></tr>`
-  :`<tr class="row kid"><td></td><td class="uname kidn">└ ${esc(kidName(nm(k)))}</td><td class="n pc"><b>${v(k,'paidCount')}</b>/${v(k,'due')}</td><td class="n zero">0</td><td class="n zero">0</td><td class="n">${money(v(k,'declared'))}</td><td class="n mny"><b>${money(v(k,'paid'))}</b></td><td>${bar}</td><td><span class="pill ${status(k)[1]}">${status(k)[0]}</span></td></tr>`}).join('')}
+  :`<tr class="row kid"><td></td><td class="uname kidn">└ ${esc(kidName(nm(k)))}</td><td class="n pc"><b>${v(k,'paidCount')}</b>/${v(k,'due')}</td><td class="n zero">0</td><td class="n zero">0</td><td class="n">${money(v(k,'declared'))}</td><td class="n mny"><b>${money(v(k,'paid'))}</b></td><td>${bar}</td><td class="n doneAt">${doneAtText(k,r)}</td><td><span class="pill ${status(k)[1]}">${status(k)[0]}</span></td></tr>`}).join('')}
 function kidTg(r){const n=kidsOf(r).length;if(!n)return '';const o=openKids.has(kfold(nm(r)));return ` <button type="button" class="kid-tg" data-kid="${esc(kfold(nm(r)))}" aria-expanded="${o}">${o?'▾':'▸'} ${n} chi bộ</button>`}
 /* ===== Chi bộ trực thuộc đảng bộ trường học: tab "Chi bộ trường" do nút API ghi; chỉ hiển thị xổ ra dưới đảng bộ cha, KHÔNG cộng vào tổng/xếp hạng (số đảng bộ cha đã gồm chi bộ con) ===== */
 let SUBS={},SUBS_KEY='',SUBS_PERIOD='';
@@ -1863,7 +1863,8 @@ async function loadSubs(){const ep=sheetEndpoint();if(!ep)return false;
     const H=d&&d.ok&&Array.isArray(d.headers)?d.headers.map(h=>String(h).trim()):[];const pi=H.indexOf('Đảng bộ cha'),ni=H.indexOf(KEYS.name)>=0?H.indexOf(KEYS.name):3;if(ni===3)H[3]=KEYS.name;
     let m={},per='';if(pi>=0&&ni>=0&&Array.isArray(d.rows)){d.rows.forEach(row=>{const o={};H.forEach((h,i)=>o[h]=row[i]==null?'':String(row[i]));const k=nkey(o['Đảng bộ cha']);if(!k||!o[KEYS.name])return;per=kyNorm(o['Kỳ'])||per;if(!(+String(o[KEYS.members]).replace(/[^\d.-]/g,'')>0))return;const L=m[k]=m[k]||[];if(L.some(z=>nkey(z[KEYS.name])===nkey(o[KEYS.name])))return;L.push(o)})}
     const sig=JSON.stringify(m)+per;if(sig===SUBS_KEY)return false;SUBS_KEY=sig;SUBS=m;SUBS_PERIOD=per;return true}catch(e){return false}}
-function mergeSubs(top){if(viewingPast()||(SUBS_PERIOD&&SUBS_PERIOD!==curKey()))return;top.forEach(r=>{const L=SUBS[nkey(nm(r))];if(L&&L.length&&!kidsMap.has(kfold(nm(r))))kidsMap.set(kfold(nm(r)),L.slice().sort((a,b)=>v(b,'progress')-v(a,'progress')))})}
+function mergeSubs(top){if(viewingPast()||(SUBS_PERIOD&&SUBS_PERIOD!==curKey()))return;top.forEach(r=>{const L=SUBS[nkey(nm(r))];if(L&&L.length&&!kidsMap.has(kfold(nm(r))))kidsMap.set(kfold(nm(r)),L.slice().sort((a,b)=>v(b,'progress')-v(a,'progress')||kidTime(r,a)-kidTime(r,b)))})}
+function kidTime(par,k){const m=viewKey&&viewingPast()?viewKey:curKey(),e=ftMap&&ftMap[m]&&ftMap[m][nkey(nm(par)+nm(k))],t=e?e[1]:NaN;return isNaN(t)?5e12:t}
 /* Chi bộ thôn Tấu Trên: 1 đảng viên bị trùng (đã nộp ở nơi khác) nên chỉ có trong tổng, không có hồ sơ: bớt 1 khỏi tổng để 37/37 */
 const dupFix=r=>{if(kfold(nm(r))!=='chi bo thon tau tren')return r;const n=x=>+String(r[x]||0).replace(/[^\d.-]/g,'')||0,left=n(KEYS.members)-n(KEYS.exempt)-n(KEYS.moved)-n(KEYS.pending)-n(KEYS.approved)-n(KEYS.paidCount)-n(KEYS.unfiled);if(left!==1)return r;const o=Object.assign({},r);o[KEYS.members]=String(n(KEYS.members)-1);return o};
 function applyView(){const all=(viewingPast()?msnap[viewKey].rows:liveUnits).map(dupFix).filter(r=>hasData(r));hiddenUnits=all.filter(isHiddenUnit);const src=all.filter(r=>!isHiddenUnit(r));
@@ -1876,7 +1877,7 @@ function rankTime(r){try{const k=viewKey&&viewingPast()?viewKey:curKey(),key=nke
   if(e){const full=v(r,'due')>0&&v(r,'paidCount')>=v(r,'due');const t=full&&!isNaN(e[1])?e[1]:e[0];if(!isNaN(t))return t}
   return 4e12+firstPaidDay(r)}catch(_){return 5e12}}
 /* Giờ hoàn thành 100% của đơn vị (từ tab "Thu đầu tiên"), hiện ở cột "Hoàn thành 100%" */
-function doneAtText(r){try{if(!(v(r,'due')>0&&v(r,'paidCount')>=v(r,'due')))return '<span class="hint">–</span>';const k=viewKey&&viewingPast()?viewKey:curKey(),e=ftMap&&ftMap[k]&&ftMap[k][nkey(nm(r))];if(!e||isNaN(e[1]))return '<span class="hint">–</span>';
+function doneAtText(r,par){try{if(!(v(r,'due')>0&&v(r,'paidCount')>=v(r,'due')))return '<span class="hint">–</span>';const k=viewKey&&viewingPast()?viewKey:curKey(),e=ftMap&&ftMap[k]&&ftMap[k][nkey((par?nm(par):'')+nm(r))];if(!e||isNaN(e[1]))return '<span class="hint">–</span>';
   const d=new Date(e[1]+7*3600e3),p=n=>String(n).padStart(2,'0');return p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+' '+p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)}catch(_){return '–'}}
 /* Đơn vị thu đầu tiên trong tháng: đơn vị có giờ bắt đầu thu sớm nhất (tab "Thu đầu tiên") */
 function firstPaidHtml(){const k=viewKey&&viewingPast()?viewKey:curKey(),mo=ftMap&&ftMap[k];if(!mo)return '';let best=null,mode='done';
@@ -4171,13 +4172,14 @@ if(document.readyState!=='loading')run();else document.addEventListener('DOMCont
 const C={complete:['#15803d','#f0fdf4'],partial:['#b45309','#fff7ed'],empty:['#b91c1c','#fef2f2']};
 const openRk=new Set();
 function rkTg(r){const n=kidsOf(r).length;if(!n)return '';return ` <button type="button" class="rk-tg" data-kid="${esc(kfold(nm(r)))}" aria-expanded="false">▸ ${n} chi bộ</button>`}
+function rkAt(r,par){const t=doneAtText(r,par);return /\d/.test(t)&&t.indexOf('<')<0?` · <b class="rkm-at">⏱ ${t}</b>`:''}
 function rkKids(r){return kidsOf(r).map(k=>{const c=cls(k),p=Math.max(0,Math.min(1,v(k,'progress'))),cc=C[c]||C.empty;
-  return `<div class="rkm-row kid" hidden data-kp="${esc(kfold(nm(r)))}" data-c="${c==='complete'||c==='partial'?c:'empty'}"><span class="rk" style="visibility:hidden">·</span><div class="rkm-nm"><span class="uname">└ ${esc(kidName(nm(k)))}</span><small>${esc(status(k)[0])} · ${money(v(k,'paid'))}</small></div><div class="rkm-bar" style="--c:${cc[0]}"><i><b style="width:${(p*100).toFixed(1)}%"></b></i><em>${pct(p)}</em></div><div class="rkm-ct"><b>${num(v(k,'paidCount'))}</b>/${num(v(k,'due'))}<br>đảng viên</div></div>`}).join('')}
+  return `<div class="rkm-row kid" hidden data-kp="${esc(kfold(nm(r)))}" data-c="${c==='complete'||c==='partial'?c:'empty'}"><span class="rk" style="visibility:hidden">·</span><div class="rkm-nm"><span class="uname">└ ${esc(kidName(nm(k)))}</span><small>${esc(status(k)[0])} · ${money(v(k,'paid'))}${rkAt(k,r)}</small></div><div class="rkm-bar" style="--c:${cc[0]}"><i><b style="width:${(p*100).toFixed(1)}%"></b></i><em>${pct(p)}</em></div><div class="rkm-ct"><b>${num(v(k,'paidCount'))}</b>/${num(v(k,'due'))}<br>đảng viên</div></div>`}).join('')}
 function open(){const L=units.filter(r=>v(r,'members')>0).sort((a,b)=>(rankOf.get(a)||999)-(rankOf.get(b)||999));
  const n={complete:0,partial:0,empty:0};L.forEach(r=>{const c=cls(r);n[c in n?c:'empty']++});
  document.getElementById('rankSum').innerHTML=[['complete','Hoàn thành'],['partial','Đang thu'],['empty','Chưa phát sinh']].map(([k,l])=>`<span data-g="${k}" role="button" tabindex="0" aria-pressed="false" title="Bấm để xem các đơn vị: ${l}" style="--c:${C[k][0]};--c-bg:${C[k][1]}">${l} <b>${n[k]}</b></span>`).join('');
  document.getElementById('rankList').innerHTML=L.map(r=>{const c=cls(r),col=(C[c]||C.empty)[0],p=Math.max(0,Math.min(1,v(r,'progress')));
-  return `<div class="rkm-row" data-c="${c==='complete'||c==='partial'?c:'empty'}">${rk(r)}<div class="rkm-nm"><span class="uname" data-cb="${cbSlug(r)}" title="Xem thẻ đơn vị">${esc(nm(r))}</span>${rkTg(r)}<small>${esc(status(r)[0])} · ${money(v(r,'paid'))}</small></div><div class="rkm-bar" style="--c:${col}"><i><b style="width:${(p*100).toFixed(1)}%"></b></i><em>${pct(p)}</em></div><div class="rkm-ct"><b>${num(v(r,'paidCount'))}</b>/${num(v(r,'due'))}<br>đảng viên</div></div>`+rkKids(r)}).join('')||'<p class="empty">Chưa có số liệu đơn vị.</p>';
+  return `<div class="rkm-row" data-c="${c==='complete'||c==='partial'?c:'empty'}">${rk(r)}<div class="rkm-nm"><span class="uname" data-cb="${cbSlug(r)}" title="Xem thẻ đơn vị">${esc(nm(r))}</span>${rkTg(r)}<small>${esc(status(r)[0])} · ${money(v(r,'paid'))}${rkAt(r)}</small></div><div class="rkm-bar" style="--c:${col}"><i><b style="width:${(p*100).toFixed(1)}%"></b></i><em>${pct(p)}</em></div><div class="rkm-ct"><b>${num(v(r,'paidCount'))}</b>/${num(v(r,'due'))}<br>đảng viên</div></div>`+rkKids(r)}).join('')||'<p class="empty">Chưa có số liệu đơn vị.</p>';
  openRk.clear();const q=document.getElementById('rankQ');q.value='';grp='';filt();
  M.classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>q.focus(),30)}
 function fold(x){return String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
@@ -4263,5 +4265,6 @@ html body .podium .step .go{color:var(--cd)!important}
   el.title=h>6?'Dữ liệu đã cũ (trên 6 giờ)':h>2?'Dữ liệu chưa được làm mới trên 2 giờ':'Dữ liệu mới'}
  paint();setInterval(paint,5000)})();
 </script>
+<style id="rk-gio">.rkm-at{font-weight:700;color:#b3261e;white-space:nowrap}</style>
 </body>
 </html>

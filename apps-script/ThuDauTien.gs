@@ -6,7 +6,7 @@
  * Mỗi ô chỉ ghi MỘT LẦN (lúc đơn vị lần đầu có đảng viên nộp / lần đầu đủ 100%), không ghi đè về sau.
  * Lần chạy đầu: đơn vị đã có số liệu từ trước thì lấy mốc từ tab "Lịch sử ngày" (ngày đầu tiên, tính 23:00:00), nếu không có thì lấy giờ chạy.
  */
-const FT = { tab: 'Thu đầu tiên', hist: 'Lịch sử ngày', tz: 'Asia/Ho_Chi_Minh', y0: 2026 };
+const FT = { tab: 'Thu đầu tiên', kids: 'Chi bộ trường', hist: 'Lịch sử ngày', tz: 'Asia/Ho_Chi_Minh', y0: 2026 };
 const FT_COLS = { name: 'Tên đơn vị', members: 'Tổng sl đảng viên (1)', paidCount: 'Đã duyệt, đã nộp (8)',
   exempt: 'Số lượng được miễn giảm ĐP (5)', moved: 'Số lượng ĐV đã chuyển sinh hoạt đảng tạm thời (4)' };
 function ftNum_(x) {
@@ -22,7 +22,7 @@ function ftSnapshot() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return 'Đang bận';
   try {
-    const ss = SpreadsheetApp.getActive(), now = new Date();
+    const ss = typeof getSpreadsheet_ === 'function' ? getSpreadsheet_() : SpreadsheetApp.getActive(), now = new Date();
     const y = Number(Utilities.formatDate(now, FT.tz, 'yyyy')), mo = Number(Utilities.formatDate(now, FT.tz, 'M'));
     const src = ss.getSheetByName('Thang' + mo + (y === FT.y0 ? '' : '-' + y));
     if (!src) return 'Chưa có sheet tháng ' + mo;
@@ -52,13 +52,32 @@ function ftSnapshot() {
     const last = sh.getLastRow();
     const cur = last > 1 ? sh.getRange(2, 1, last - 1, 4).getValues() : [];
     const at = {};
-    cur.forEach((r, i) => { if (String(r[0]) === ym) at[ftKey_(r[1])] = i; });
+    /* Sheet có thể tự đổi "2026-12" thành kiểu ngày: chuẩn hoá trước khi so, nếu không mỗi phút sẽ ghi trùng */
+    const ymOf = v => v instanceof Date ? Utilities.formatDate(v, ss.getSpreadsheetTimeZone(), 'yyyy-MM') : String(v).trim().slice(0, 7);
+    cur.forEach((r, i) => { const k = ftKey_(r[1]); if (ymOf(r[0]) === ym && !(k in at)) at[k] = i; });
 
     let changed = 0;
-    vals.slice(dataFrom).forEach(r => {
-      const name = String(r[ix('name')] || '').trim(); if (!name) return;
+    const list = vals.slice(dataFrom).map(r => {
       const g = k => ix(k) < 0 ? 0 : ftNum_(r[ix(k)]);
-      const due = Math.max(0, g('members') - g('exempt') - g('moved')), paid = g('paidCount');
+      return { name: String(r[ix('name')] || '').trim(), members: g('members'), exempt: g('exempt'), moved: g('moved'), paid: g('paidCount') };
+    });
+    /* chi bộ con của đảng bộ trường học (tab "Chi bộ trường"): ghi với tên "Đảng bộ cha › Chi bộ" */
+    const ksh = ss.getSheetByName(FT.kids);
+    if (ksh && ksh.getLastRow() > 1) {
+      const kv = ksh.getDataRange().getValues(), h = kv[0].map(c => String(c).trim());
+      const at_ = n => h.indexOf(n);
+      kv.slice(1).forEach(r => {
+        const parent = String(r[at_('Đảng bộ cha')] || '').trim(), child = String(r[at_(FT_COLS.name)] || '').trim();
+        if (!parent || !child || ymOf(r[at_('Kỳ')]) !== ym) return;
+        const g = k => at_(FT_COLS[k]) < 0 ? 0 : ftNum_(r[at_(FT_COLS[k])]);
+        list.push({ parent: parent, name: parent + ' › ' + child, members: g('members'), exempt: g('exempt'), moved: g('moved'), paid: g('paidCount') });
+      });
+    }
+    const txt = v => v instanceof Date ? Utilities.formatDate(v, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm:ss') : String(v || '');
+
+    list.forEach(u => {
+      const name = u.name; if (!name) return;
+      const due = Math.max(0, u.members - u.exempt - u.moved), paid = u.paid;
       if (due <= 0) return;
       const k = ftKey_(name), startNow = paid > 0, doneNow = paid >= due;
       if (!startNow && !doneNow) return;
@@ -71,8 +90,12 @@ function ftSnapshot() {
         if (doneNow && !row[3]) { row[3] = t(h.d); if (!row[2]) row[2] = row[3]; ch = true; }
         if (ch) { sh.getRange(at[k] + 2, 3, 1, 2).setValues([[row[2], row[3]]]); changed++; }
       } else {
-        const s = startNow ? t(h.s) : '', d = doneNow ? t(h.d) : '';
-        sh.appendRow([ym, name, s || d, d]);
+        let s = startNow ? t(h.s) : '', d = doneNow ? t(h.d) : '';
+        /* chi bộ con được thấy lần đầu khi đảng bộ cha đã đủ 100%: lấy giờ của đảng bộ cha */
+        const p = u.parent && doneNow ? cur[at[ftKey_(u.parent)]] : null;
+        if (p && p[3]) { s = txt(p[2]) || txt(p[3]); d = txt(p[3]); }
+        sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setNumberFormat('@').setValues([[ym, name, s || d, d]]);
+        at[k] = cur.push([ym, name, s || d, d]) - 1;
         changed++;
       }
     });
