@@ -50,7 +50,7 @@ function ftSnapshot() {
     let sh = ss.getSheetByName(FT.tab);
     if (!sh) { sh = ss.insertSheet(FT.tab); sh.appendRow(['Tháng', 'Đơn vị', 'Bắt đầu thu', 'Hoàn thành 100%']); sh.getRange('A:D').setNumberFormat('@'); }
     const last = sh.getLastRow();
-    const cur = last > 1 ? sh.getRange(2, 1, last - 1, 4).getValues() : [];
+    const cur = last > 1 ? sh.getRange(2, 1, last - 1, 4).getDisplayValues() : [];
     const at = {};
     /* Sheet có thể tự đổi "2026-12" thành kiểu ngày: chuẩn hoá trước khi so, nếu không mỗi phút sẽ ghi trùng */
     const ymOf = v => v instanceof Date ? Utilities.formatDate(v, ss.getSpreadsheetTimeZone(), 'yyyy-MM') : String(v).trim().slice(0, 7);
