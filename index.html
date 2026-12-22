@@ -1803,7 +1803,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nf=new Intl.NumberFormat('vi-VN');
 const num=n=>nf.format(Math.round(n||0));
 const money=n=>num(n)+' ₫';
-const pct=n=>(Math.min(100,Number(n||0)*100)).toFixed(1).replace('.',',')+'%';
+const pct=n=>pct2(n).replace(' ','');
 /* Tỷ lệ ở vòng tròn: 2 chữ số thập phân, làm tròn, chưa đủ 100% thì không hiện 100,00 % */
 const pct2=n=>{const x=Math.min(100,Math.max(0,Number(n||0)*100)),f=x>=100?100:Math.min(9999,Math.round(x*100+1e-7))/100;return f.toFixed(2).replace('.',',')+' %'};
 // Tỷ lệ = đảng viên đã nộp / (tổng đảng viên - miễn giảm - chuyển sinh hoạt tạm thời)
@@ -2402,7 +2402,7 @@ function reportHTML(k){
   const U=reportUnits(k),y=+k.slice(0,4),m=+k.slice(5);
   const T=U.reduce((a,r)=>{['members','exempt','due','paidCount','pending','noRecord','approved','paid','declared'].forEach(x=>a[x]=(a[x]||0)+v(r,x));return a},{});
   const done=U.filter(r=>cls(r)==='complete'),doing=U.filter(r=>cls(r)==='partial'),none=U.filter(r=>cls(r)==='empty');
-  const rate=T.due?T.paidCount/T.due:0,fm=n=>num(n),pc=n=>(n*100).toFixed(1).replace(/\.0$/,'').replace('.',',')+'%';
+  const rate=T.due?T.paidCount/T.due:0,fm=n=>num(n),pc=pct;
   const S=monthlySeries(y),cur=S.find(x=>x.m===m);
   const d=new Date(),dateStr=`ngày ${d.getDate()} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`;
   const short=r=>nm(r).replace(/^(Chi bộ|Đảng bộ)\s+/,'');
@@ -2455,7 +2455,7 @@ ${zero.length?`<p>Đối với ${zero.length} đơn vị chưa có đảng viên
 </body></html>`}
 function downloadFile(name,type,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿',data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function reportYearHTML(y){/* báo cáo cả năm: tổng hợp các tháng + kết quả theo đơn vị */
-  const fm=n=>num(n),pc=n=>(n*100).toFixed(1).replace(/\.0$/,'').replace('.',',')+'%',ck=curKey();
+  const fm=n=>num(n),pc=pct,ck=curKey();
   const rowsOf=k=>k===ck?liveUnits:(msnap[k]?msnap[k].rows:null);
   const M=[];let cum=0,last=0;
   for(let m=1;m<=12;m++){const k=y+'-'+String(m).padStart(2,'0');if(k>ck)break;const R=rowsOf(k);
@@ -2854,7 +2854,7 @@ function apiBmSrc(){return '('+apiBookmarklet.toString()+')('+JSON.stringify({pi
 const TABLE_TAB='Bảng đơn vị';
 function tableMatrix(stamp){
   const headers=['Hạng','Đơn vị','Tổng đảng viên','Đảng viên đã nộp','Đảng viên cần nộp','Chưa duyệt','Chưa có hồ sơ','Đã kê khai (đ)','Đã nộp (đ)','Tiến độ (%)','Trạng thái','Cập nhật lúc'];
-  const rows=units.map((r,i)=>[rankOf.get(r)||i+1,nm(r),v(r,'members'),v(r,'paidCount'),v(r,'due'),v(r,'pending'),v(r,'noRecord'),v(r,'declared'),v(r,'paid'),Math.round(v(r,'progress')*1000)/10,status(r)[0],stamp]);
+  const rows=units.map((r,i)=>[rankOf.get(r)||i+1,nm(r),v(r,'members'),v(r,'paidCount'),v(r,'due'),v(r,'pending'),v(r,'noRecord'),v(r,'declared'),v(r,'paid'),(v(r,'progress')>=1?100:Math.min(9999,Math.round(v(r,'progress')*1e4))/100),status(r)[0],stamp]);
   return {headers,rows};
 }
 async function syncTable(silent){
@@ -3579,7 +3579,7 @@ function applyGoal(){let el=g('scGoal');const gl=cfg.goal;
   const cur=overall()*100,tg=Number(gl.pct)||100;let left='';
   if(gl.date){const d=Math.ceil((new Date(gl.date+'T23:59:59')-new Date())/864e5);left=d>=0?' · còn <b>'+d+'</b> ngày (hạn '+gl.date.split('-').reverse().join('/')+')':' · <b style="color:#b3141c">đã quá hạn '+(-d)+' ngày</b>'}
   el.className='scgoal'+(cur<tg*0.8?' low':'');
-  el.innerHTML='<div class="gt"><span>🎯 Mục tiêu: <b>'+tg+'%</b> đảng viên nộp đảng phí'+left+'</span><span>Hiện đạt <b>'+cur.toFixed(1).replace('.',',')+'%</b>'+(cur>=tg?' ✅':' · còn thiếu '+(tg-cur).toFixed(1).replace('.',',')+' điểm %')+'</span></div><div class="gb"><i style="width:'+Math.min(100,cur)+'%"></i><em style="left:calc('+Math.min(100,tg)+'% - 1px)"></em></div>'}
+  el.innerHTML='<div class="gt"><span>🎯 Mục tiêu: <b>'+tg+'%</b> đảng viên nộp đảng phí'+left+'</span><span>Hiện đạt <b>'+cur.toFixed(2).replace('.',',')+'%</b>'+(cur>=tg?' ✅':' · còn thiếu '+(tg-cur).toFixed(2).replace('.',',')+' điểm %')+'</span></div><div class="gb"><i style="width:'+Math.min(100,cur)+'%"></i><em style="left:calc('+Math.min(100,tg)+'% - 1px)"></em></div>'}
 function applyNotice(){const n=cfg.notice;if(!n.on||!n.text.trim())return;if(n.until&&today()>n.until)return;
   const k='scn_'+n.text.length+'_'+[...n.text].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7);
   try{if(sessionStorage.getItem(k))return}catch(_){}
@@ -3653,7 +3653,7 @@ function fill(){const o=cfg;g('scNtOn').checked=o.notice.on;g('scNtText').value=
 function remList(){return units.filter(r=>{try{return v(r,'due')>0&&v(r,'progress')*100<cfg.remind.pct}catch(_){return false}})}
 function remInfo(){const e=g('scRmInfo');if(e)e.textContent='Hiện có '+remList().length+' đơn vị dưới '+cfg.remind.pct+'%.'}
 function remText(){const L=remList().sort((a,b)=>v(a,'progress')-v(b,'progress'));const d=new Date();
-  return 'NHẮC NỘP ĐẢNG PHÍ ('+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+')\nCác đơn vị chưa đạt '+cfg.remind.pct+'%:\n'+L.map((r,i)=>(i+1)+'. '+nm(r)+' — '+(v(r,'progress')*100).toFixed(1).replace('.',',')+'% (còn '+Math.max(0,v(r,'due')-v(r,'paidCount'))+' đảng viên chưa nộp)').join('\n')+'\nĐề nghị bí thư chi bộ đôn đốc, hoàn thành sớm. Xin cảm ơn!'}
+  return 'NHẮC NỘP ĐẢNG PHÍ ('+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+')\nCác đơn vị chưa đạt '+cfg.remind.pct+'%:\n'+L.map((r,i)=>(i+1)+'. '+nm(r)+' — '+pct(v(r,'progress'))+' (còn '+Math.max(0,v(r,'due')-v(r,'paidCount'))+' đảng viên chưa nộp)').join('\n')+'\nĐề nghị bí thư chi bộ đôn đốc, hoàn thành sớm. Xin cảm ơn!'}
 /* ---- lưu / tải ---- */
 const ep=()=>typeof sheetEndpoint==='function'?sheetEndpoint():null;
 async function save(){const e=ep(),tk=(g('syncToken')&&g('syncToken').value.trim())||'',b=g('scSave');
@@ -4270,6 +4270,6 @@ html body .podium .step .go{color:var(--cd)!important}
 </script>
 <style id="rk-gio">.rkm-at{font-weight:700;color:#b3261e;white-space:nowrap}</style>
 <script src="tong-ket.js?v=20261222j"></script>
-<link rel="stylesheet" href="khung.css?v=20261222a">
+<link rel="stylesheet" href="khung.css?v=20261222c">
 </body>
 </html>
