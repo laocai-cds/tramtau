@@ -2129,7 +2129,7 @@ function provParse(p){
   const rows=((p&&p.table&&p.table.rows)||[]).map(r=>r.c||[]).filter(c=>/^\d+$/.test(tx(c[0]).replace(/\.0$/,''))&&tx(c[1])).map(c=>{
     const d={name:tx(c[1]),t:nm(c[2]),ct:nm(c[3]),tt:nm(c[4]),chuyen:nm(c[5]),mien:nm(c[6]),dn:nm(c[9]),nop:nm(c[12])};
     if(provNorm(d.name)==='dang bo xa xuan quang'&&d.ct>0&&d.t>0&&d.ct+d.tt-d.chuyen-d.mien>d.dn){d.t-=1;d.ct-=1}/* như tthc: không tính Chi bộ thôn Cóc Mằn của Xuân Quang */
-    d.need=Math.max(0,d.ct+d.tt-(d.chuyen>0&&d.t===d.ct+d.tt+d.chuyen?0:d.chuyen)-d.mien);d.rate=d.need>0?Math.min(100,d.dn/d.need*100):0;return d}).filter(d=>d.t>0);
+    d.need=Math.max(0,d.ct+d.tt-(d.chuyen>0&&d.t>=d.ct+d.tt+d.chuyen?0:d.chuyen)-d.mien);d.rate=d.need>0?Math.min(100,d.dn/d.need*100):0;return d}).filter(d=>d.t>0);
   return rows.length?rows:null}
 function provDone(k){return new Promise(res=>{const cb='__provT_'+Date.now()+'_'+Math.random().toString(36).slice(2),sc=document.createElement('script');let end=false;
   const fin=v=>{if(end)return;end=true;clearTimeout(tm);delete window[cb];sc.remove();res(v)},tm=setTimeout(()=>fin(new Map()),15000);
