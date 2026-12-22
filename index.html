@@ -2491,8 +2491,8 @@ function openReportDialog(){
   d.onclick=e=>{if(e.target===d||e.target.classList.contains('rptclose'))d.remove()};
   d.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{const k=$('#rptMonth').value,f=b.dataset.f,btns=d.querySelectorAll('[data-f]');let html;btns.forEach(x=>x.disabled=true);
     try{if(/^\d{4}$/.test(k)){const y=+k,want=[];for(let m=1;m<=12;m++){const kk=y+'-'+String(m).padStart(2,'0');if(kk<ck&&!msnap[kk])want.push(kk)}
-        if(want.length){toast('Đang tải số liệu các tháng năm '+y+'…');await Promise.all(want.map(loadMonthTab))}html=reportYearHTML(y)}
-      else{if(k!==ck&&!msnap[k]){toast('Đang tải số liệu tháng '+(+k.slice(5))+'/'+k.slice(0,4)+'…');if(!(await loadMonthTab(k))){toast('Chưa có số liệu tháng '+(+k.slice(5))+'/'+k.slice(0,4)+' (sheet “'+monthTab(k)+'”). Dùng nút API chọn tháng đó để lấy bổ sung.');return}}html=reportHTML(k)}}
+        if(want.length){toast('Đang tải số liệu các tháng năm '+y+'…');await Promise.all(want.map(loadMonthTab))}html=(window.tkYearDoc&&await tkYearDoc(y))||reportYearHTML(y)}
+      else{if(k!==ck&&!msnap[k]){toast('Đang tải số liệu tháng '+(+k.slice(5))+'/'+k.slice(0,4)+'…');if(!(await loadMonthTab(k))){toast('Chưa có số liệu tháng '+(+k.slice(5))+'/'+k.slice(0,4)+' (sheet “'+monthTab(k)+'”). Dùng nút API chọn tháng đó để lấy bổ sung.');return}}html=(window.tkMonthDoc&&await tkMonthDoc(k))||reportHTML(k)}}
     finally{btns.forEach(x=>x.disabled=false)}
     const base='bao-cao-dang-phi-tram-tau-'+k;
     if(f==='doc')downloadFile(base+'.doc','application/msword',html);
@@ -4269,6 +4269,6 @@ html body .podium .step .go{color:var(--cd)!important}
  paint();setInterval(paint,5000)})();
 </script>
 <style id="rk-gio">.rkm-at{font-weight:700;color:#b3261e;white-space:nowrap}</style>
-<script src="tong-ket.js?v=20261222d"></script>
+<script src="tong-ket.js?v=20261222f"></script>
 </body>
 </html>
