@@ -1804,8 +1804,8 @@ const nf=new Intl.NumberFormat('vi-VN');
 const num=n=>nf.format(Math.round(n||0));
 const money=n=>num(n)+' ₫';
 const pct=n=>(Math.min(100,Number(n||0)*100)).toFixed(1).replace('.',',')+'%';
-/* Tỷ lệ ở vòng tròn: 2 chữ số thập phân, cắt bỏ (không làm tròn lên), ví dụ 99,81 % */
-const pct2=n=>{const x=Math.min(100,Math.max(0,Number(n||0)*100)),f=Math.floor(x*100+1e-7)/100;return f.toFixed(2).replace('.',',')+' %'};
+/* Tỷ lệ ở vòng tròn: 2 chữ số thập phân, làm tròn, chưa đủ 100% thì không hiện 100,00 % */
+const pct2=n=>{const x=Math.min(100,Math.max(0,Number(n||0)*100)),f=x>=100?100:Math.min(9999,Math.round(x*100+1e-7))/100;return f.toFixed(2).replace('.',',')+' %'};
 // Tỷ lệ = đảng viên đã nộp / (tổng đảng viên - miễn giảm - chuyển sinh hoạt tạm thời)
 /* đọc số theo cả kiểu Việt Nam (1.072.000 · 0,9862 · 98,6%) lẫn kiểu thường */
 const pnum=x=>{if(typeof x==='number')return isFinite(x)?x:0;const t=String(x==null?'':x).trim().replace('%','').replace(/\s/g,'');if(!t)return 0;
@@ -4269,7 +4269,7 @@ html body .podium .step .go{color:var(--cd)!important}
  paint();setInterval(paint,5000)})();
 </script>
 <style id="rk-gio">.rkm-at{font-weight:700;color:#b3261e;white-space:nowrap}</style>
-<script src="tong-ket.js?v=20261222i"></script>
+<script src="tong-ket.js?v=20261222j"></script>
 <link rel="stylesheet" href="khung.css?v=20261222a">
 </body>
 </html>

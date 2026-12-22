@@ -4,8 +4,8 @@ const XA=((document.title.match(/Đảng bộ xã (.+)$/)||[])[1]||'').trim(),SL
 /* Púng Luông chỉ có chi bộ trực thuộc */
 const DV=XA==='Púng Luông'?'chi bộ':'đảng bộ, chi bộ';
 const fm=n=>num(n),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
-/* tỷ lệ: 2 số lẻ, không làm tròn lên, trần 100% */
-const pc=(p,d)=>d>0?(Math.floor(Math.min(1,p/d)*1e4+1e-7)/100).toFixed(2).replace('.',',')+'%':'–';
+/* tỷ lệ: 2 số lẻ, làm tròn; chưa đủ thì không hiện 100% */
+const pc=(p,d)=>d>0?(p>=d?100:Math.min(9999,Math.round(p/d*1e4+1e-7))/100).toFixed(2).replace('.',',')+'%':'–';
 const full=r=>v(r,'due')>0&&v(r,'paidCount')>=v(r,'due');
 const kOf=(y,m)=>y+'-'+String(m).padStart(2,'0');
 const at=t=>{const d=new Date(t+7*36e5),p=n=>String(n).padStart(2,'0');return p(d.getUTCHours())+':'+p(d.getUTCMinutes())+' ngày '+p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)};
