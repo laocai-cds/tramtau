@@ -21,7 +21,9 @@ async function loadM(k){
 const extra={};
 /* giờ đạt 100% (tab "Thu đầu tiên", xã nào có mới dùng) */
 let ft=null;
-async function loadFt(){if(ft)return;const m={};
+/* xã xếp hạng theo thời gian (Trạm Tấu, Lương Thịnh): site có rankTime() và cần nạp giờ trước khi tính */
+const BYT=typeof rankTime==='function'&&typeof ftLoad==='function';
+async function loadFt(){if(BYT&&!ftMap)await ftLoad();if(ft)return;const m={};
   try{const d=await jsonp(sheetEndpoint()+'?action=read&tab='+encodeURIComponent('Thu đầu tiên'),12000);
     if(d&&d.ok&&Array.isArray(d.rows))d.rows.forEach(r=>{const k=String(r[0]||'').trim().slice(0,7),f=String(r[3]||'').trim();if(!/^\d{4}-\d{2}$/.test(k))return;
       const q=f.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/),t=q?Date.UTC(+q[1],q[2]-1,+q[3],q[4]-7,+q[5],+q[6]):Date.parse(f);if(!isNaN(t))(m[k]||(m[k]={}))[nkey(r[1])]=t});ft=m}catch(_){}}
@@ -43,9 +45,9 @@ async function collect(y){
     const T=U.filter(full).map(r=>({n:nm(r),t:(ft&&ft[k]||{})[nkey(nm(r))]})).filter(z=>z.t&&!isNaN(z.t)).sort((a,b)=>a.t-b.t);
     x.first=T.length&&(T.length===1||T[0].t<T[1].t)?T[0]:null;M.push(x)}
   const map=new Map();
-  M.forEach(x=>{const seen={};x.U.forEach(r=>{const n0=nkey(nm(r)),key=n0+'#'+(seen[n0]=(seen[n0]||0)+1);let o=map.get(key);if(!o)map.set(key,o={name:nm(r),by:{},done:0,months:0,money:0,firsts:0});
-    o.by[x.m]={p:v(r,'paidCount'),d:v(r,'due'),ok:full(r)};o.months++;if(full(r))o.done++;o.money+=v(r,'paid');if(x.first&&nkey(x.first.n)===n0)o.firsts++})});
-  const units=[...map.values()].sort((a,b)=>(a.months-a.done)-(b.months-b.done)||b.done-a.done||b.firsts-a.firsts||a.name.localeCompare(b.name,'vi'));
+  M.forEach(x=>{const seen={};x.U.forEach(r=>{const n0=nkey(nm(r)),key=n0+'#'+(seen[n0]=(seen[n0]||0)+1);let o=map.get(key);if(!o)map.set(key,o={name:nm(r),by:{},done:0,months:0,money:0,firsts:0,tt:0,tn:0});
+    o.by[x.m]={p:v(r,'paidCount'),d:v(r,'due'),ok:full(r)};o.months++;if(full(r))o.done++;o.money+=v(r,'paid');const t0=(ft&&ft[x.k]||{})[n0];if(full(r)&&t0){o.tt+=t0-Date.UTC(+x.k.slice(0,4),x.m-1,1,-7);o.tn++}if(x.first&&nkey(x.first.n)===n0)o.firsts++})});
+  const units=[...map.values()].sort((a,b)=>(a.months-a.done)-(b.months-b.done)||b.done-a.done||(BYT&&a.tn&&b.tn?a.tt/a.tn-b.tt/b.tn:0)||b.firsts-a.firsts||a.name.localeCompare(b.name,'vi'));
   return{y,M,units,allDone:units.filter(o=>o.done===M.length),miss:units.filter(o=>o.done<o.months),money:sum(M,x=>x.money),over:M.filter(x=>x.U.some(r=>v(r,'paidCount')>v(r,'due')))}}
 
 const span=D=>{const a=D.M.map(x=>x.m);return a.length===1?'tháng '+a[0]:a.length===a[a.length-1]-a[0]+1?'tháng '+a[0]+' đến tháng '+a[a.length-1]:'các tháng '+a.join(', ')};
@@ -107,10 +109,13 @@ async function monthDoc(k){
   const hasT=A.U.some(A.t),SD=sum(A.U,r=>v(r,'due')),SP=sum(A.U,r=>v(r,'paidCount')),SM=sum(A.U,r=>v(r,'paid'));
   h+='<h3>II. KẾT QUẢ TỪNG ĐƠN VỊ</h3><p class="cap">Bảng 2. Kết quả thu nộp đảng phí '+kt+' của các đơn vị</p>'
   +tbl(['Thứ tự','Đơn vị','Phải nộp','Đã nộp','Tỷ lệ','Tiền đã nộp (đồng)'].concat(hasT?['Hoàn thành 100%']:[]),A.U.map((r,i)=>{const t=A.t(r);return[td(i+1,'c'),td(esc(nm(r))),td(fm(v(r,'due')),'c'),td(fm(v(r,'paidCount')),'c'),td(pc(v(r,'paidCount'),v(r,'due')),'c'),td(fm(v(r,'paid')),'n')].concat(hasT?[td(t?at(t).replace(' ngày ',' '):'','c')]:[])}).concat([['<td class="c" colspan="2"><b>Tổng cộng</b></td>',td(B(fm(T.due)),'c'),td(B(fm(T.paidCount)),'c'),td(B(pc(T.paidCount,T.due)),'c'),td(B(fm(T.paid)),'n')].concat(hasT?[td('')]:[])]))
+  +(BYT&&hasT?'<p class="it">Đơn vị xếp theo tỷ lệ; cùng tỷ lệ thì đơn vị hoàn thành sớm hơn xếp trước.</p>':'')
   +(SD!==T.due||SP!==T.paidCount||SM!==T.paid?'<p class="it">Dòng tổng cộng tính trên toàn Đảng bộ xã, gồm cả đơn vị không nêu riêng trong bảng.</p>':'');
+  /* nhóm về đích sớm: tối đa 3 đơn vị, không cắt ngang nhóm cùng giờ */
+  const W=A.done.filter(A.t).sort((a,b)=>A.t(a)-A.t(b));let fast=W.slice(0,3);if(W.length>3&&A.t(W[2])===A.t(W[3]))fast=W.filter(r=>A.t(r)<A.t(W[2]));const same=W.length>1&&A.t(W[0])===A.t(W[W.length-1]);
   const big=A.done.slice().sort((a,b)=>v(b,'due')-v(a,'due')).slice(0,3);
   h+='<h3>III. BIỂU DƯƠNG</h3>'+(A.done.length?P((miss.length?'Biểu dương '+A.done.length+' đơn vị':'Biểu dương toàn bộ '+N+' đơn vị')+' đã hoàn thành 100% trong '+kt+'.'+(A.first?' Đơn vị hoàn thành sớm nhất là '+B(esc(nm(A.first)))+' ('+at(A.first&&A.t(A.first))+').':''))
-    +(A.done.length>3?P('Các đơn vị đông đảng viên mà vẫn hoàn thành 100%: '+big.map(r=>B(esc(nm(r)))+' ('+fm(v(r,'due'))+' đảng viên phải nộp)').join('; ')+'.'):''):P('Chưa có đơn vị hoàn thành 100% trong '+kt+'.'));
+    +(BYT&&W.length?(same?P(W.length+' đơn vị cùng được ghi nhận hoàn thành lúc '+at(A.t(W[0]))+'.'):fast.length>1?P('Các đơn vị hoàn thành sớm nhất, theo thứ tự thời gian: '+fast.map(r=>B(esc(nm(r)))+' ('+at(A.t(r))+')').join('; ')+'.'):''):A.done.length>3?P('Các đơn vị đông đảng viên mà vẫn hoàn thành 100%: '+big.map(r=>B(esc(nm(r)))+' ('+fm(v(r,'due'))+' đảng viên phải nộp)').join('; ')+'.'):''):P('Chưa có đơn vị hoàn thành 100% trong '+kt+'.'));
   h+='<h3>IV. TỒN TẠI, NGUYÊN NHÂN</h3>';
   if(miss.length){const s=[[S('noRecord'),'chưa có hồ sơ kê khai'],[S('pending'),'có hồ sơ chưa được duyệt'],[S('approved'),'đã được duyệt hồ sơ nhưng chưa nộp']].filter(x=>x[0]>0);
     h+=P('Còn '+B(miss.length+' đơn vị')+' chưa hoàn thành 100%, với '+B(fm(lacks)+' đảng viên')+' chưa nộp.')
