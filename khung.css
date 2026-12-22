@@ -1,0 +1,37 @@
+/* Chỉnh khung hình điện thoại và vòng tròn máy tính (22/12/2026). Gỡ dòng <link> khung.css là về như cũ. */
+@media(max-width:600px){
+ /* dòng "Bảng điều hành · Ngày … năm 2026" nằm trên một hàng */
+ html body .page .eyebrow{white-space:nowrap!important;letter-spacing:.02em!important;font-size:clamp(9px,2.75vw,11.5px)!important}
+ html body .page .eyebrow *{white-space:nowrap!important;letter-spacing:.02em!important;font-size:inherit!important}
+ /* số tiền, ngày giờ trong khung chính không ngắt giữa chừng */
+ html body .page .heroline>div{min-width:0}
+ html body .page .heroline>div>b{white-space:nowrap!important;font-size:clamp(.86rem,4.15vw,1.2rem)!important;letter-spacing:-.01em!important}
+ html body .page .heroline>div>b button{display:flex!important;width:max-content!important;margin:4px 0 0!important}
+ /* thẻ số liệu: tiền không chạm biểu tượng, chữ ₫ không rớt dòng */
+ html body .page #stats.kpis .stat.kp-mini>strong{white-space:nowrap!important;font-size:clamp(14px,4.3vw,18px)!important;letter-spacing:-.02em!important;padding-right:0!important}
+ html body .page #stats.kpis .stat.kp-mini>small{font-size:clamp(9.5px,2.75vw,12px)!important;letter-spacing:-.01em!important}
+ html body .page #stats.kpis .stat.kp-mini.k3>small{white-space:nowrap!important}
+}
+@media(max-width:390px){
+ html body header.bar .brand{min-width:0!important}
+ html body header.bar .brand>div:last-child{min-width:0!important}
+}
+@media(max-width:600px){
+ html body .page #stats .stat>strong{white-space:nowrap!important;font-size:clamp(13.5px,4vw,17.5px)!important;letter-spacing:-.02em!important}
+}
+@media(max-width:390px){
+ html body .page #stats .stat{padding-left:10px!important;padding-right:10px!important}
+ html body .page #stats .stat>strong{padding-top:2px!important}
+}
+@media(max-width:600px){html body .page #stats .stat>.ico{width:32px!important;height:32px!important;border-radius:9px!important}html body .page #stats .stat>.ico svg{width:17px!important;height:17px!important}}
+@media(max-width:600px){
+ /* dòng so với tháng trước trong thẻ "Đã thu" hiện đủ chữ */
+ html body .page #stats .stat>small span{white-space:normal!important;text-transform:none!important;letter-spacing:0!important;overflow:visible!important}
+}
+@media(max-width:390px){html body .page .dhead>b{white-space:nowrap!important;font-size:11.5px!important;letter-spacing:0!important}}
+@media(max-width:600px){html body #overview .ovhead,html body #overview .ovhead>*{min-width:0!important;max-width:100%!important}html body #overview .ovhead h1{font-size:clamp(18px,5.6vw,30px)!important}html body #overview #stats .stat>span{letter-spacing:0!important;font-size:12px!important}}
+@media(max-width:390px){html body #overview .ovhead>*{font-size:12px}html body #overview .ovhead>:last-child *{font-size:11.5px!important}}
+@media(max-width:390px){html body header.bar .brand b{font-size:12px!important;line-height:1.25!important}html body header.bar .brand{gap:7px!important}html body header.bar .seal{width:36px!important;height:36px!important}html body header.bar .barright{gap:4px!important}html body header.bar .barright .btn{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important}}
+@media(max-width:390px){html body header.bar .barright .btn{display:grid!important;place-items:center!important;gap:0!important}html body header.bar .barright .btn .lbl{display:none!important}}
+@media(max-width:600px){html body #overview #stats .stat>.ico{width:28px!important;height:28px!important;top:9px!important;right:9px!important}}
+@media(max-width:390px){html body header.bar .barright .btn{font-size:0!important;position:relative!important;overflow:hidden!important}html body header.bar .barright .btn svg{position:absolute!important;left:50%!important;top:50%!important;margin:0!important;transform:translate(-50%,-50%)!important;width:16px!important;height:16px!important}}
